@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { Config } from '../config';
-import { Credentials } from '../auth/credentials';
+import { authorizationHeader, Credentials } from '../auth/credentials';
 import { Logger } from '../logger';
 import {
     CompletionRequest,
@@ -202,8 +202,7 @@ export class OllamaClient {
             if (this.config.useAuthentication) {
                 const creds = await this.credentials.get();
                 if (creds) {
-                    const encoded = Buffer.from(`${creds.username}:${creds.password}`).toString('base64');
-                    headers['Authorization'] = `Basic ${encoded}`;
+                    headers['Authorization'] = authorizationHeader(creds);
                 }
             }
 

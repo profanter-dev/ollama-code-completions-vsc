@@ -88,6 +88,11 @@ export class Config implements vscode.Disposable {
         await cfg.update('model', model, vscode.ConfigurationTarget.Global);
     }
 
+    async enableAuthentication(): Promise<void> {
+        const cfg = vscode.workspace.getConfiguration(SECTION);
+        await cfg.update('useAuthentication', true, vscode.ConfigurationTarget.Global);
+    }
+
     private read(): ConfigSnapshot {
         const cfg = vscode.workspace.getConfiguration(SECTION);
         return {

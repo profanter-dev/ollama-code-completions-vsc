@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { Config } from './config';
 import { Logger } from './logger';
-import { Credentials } from './auth/credentials';
+import { AuthCredentials, Credentials } from './auth/credentials';
 import { OllamaClient } from './ollama/client';
 import { CompletionCache } from './completion/cache';
 import { AiIgnore } from './completion/aiIgnore';
@@ -61,7 +61,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             await refreshAuthState(config, credentials, statusBar);
         }),
         vscode.commands.registerCommand('ollamaCodeCompletions.setCredentials', () =>
-            cmdSetCredentials(credentials)
+            cmdSetCredentials(credentials, config)
         ),
         vscode.commands.registerCommand('ollamaCodeCompletions.clearCredentials', () =>
             cmdClearCredentials(credentials)
@@ -140,7 +140,7 @@ async function cmdStatusBarClicked(
     if (state === 'no_auth') {
         contextual.push({
             label: '$(key) Set Credentials',
-            run: () => cmdSetCredentials(credentials),
+            run: () => cmdSetCredentials(credentials, config),
         });
     }
     if (state === 'error') {
@@ -193,22 +193,64 @@ async function cmdStatusBarClicked(
     }
 }
 
-async function cmdSetCredentials(credentials: Credentials): Promise<void> {
+async function cmdSetCredentials(credentials: Credentials, config: Config): Promise<void> {
+    const method = await vscode.window.showQuickPick(
+        [
+            { label: 'Username & password', description: 'HTTP Basic auth', type: 'basic' as const },
+            { label: 'API token', description: 'Authorization: Bearer', type: 'token' as const },
+        ],
+        { placeHolder: 'How does your Ollama server authenticate?', ignoreFocusOut: true }
+    );
+    if (!method) { return; }
+
+    const creds = method.type === 'token' ? await promptToken() : await promptBasic();
+    if (!creds) { return; }
+
+    await credentials.set(creds);
+
+    if (config.useAuthentication) {
+        vscode.window.showInformationMessage('Ollama credentials saved.');
+        return;
+    }
+    const choice = await vscode.window.showInformationMessage(
+        'Ollama credentials saved, but authentication is turned off, so they will not be sent.',
+        'Enable Authentication'
+    );
+    if (choice === 'Enable Authentication') {
+        await config.enableAuthentication();
+    }
+}
+
+async function promptBasic(): Promise<AuthCredentials | undefined> {
     const username = await vscode.window.showInputBox({
         prompt: 'Ollama username',
         ignoreFocusOut: true,
     });
-    if (username === undefined) { return; }
+    if (username === undefined) { return undefined; }
 
     const password = await vscode.window.showInputBox({
         prompt: 'Ollama password',
         password: true,
         ignoreFocusOut: true,
     });
-    if (password === undefined) { return; }
+    if (password === undefined) { return undefined; }
 
-    await credentials.set({ username, password });
-    vscode.window.showInformationMessage('Ollama credentials saved.');
+    return { type: 'basic', username, password };
+}
+
+async function promptToken(): Promise<AuthCredentials | undefined> {
+    const token = await vscode.window.showInputBox({
+        prompt: 'Ollama API token',
+        password: true,
+        ignoreFocusOut: true,
+        // Anything else would be rejected as an HTTP header value.
+        validateInput: (value) => /^[\x21-\x7e]+$/.test(value.trim())
+            ? undefined
+            : 'Enter only the token, without "Bearer" or spaces.',
+    });
+    if (token === undefined) { return undefined; }
+
+    return { type: 'token', token: token.trim() };
 }
 
 async function cmdClearCredentials(credentials: Credentials): Promise<void> {

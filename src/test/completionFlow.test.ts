@@ -161,7 +161,7 @@ describe('completion requests across prompt changes', () => {
         } as Config;
         let username = 'alice';
         const client = new OllamaClient(config, {
-            get: async () => ({ username, password: 'password' }),
+            get: async () => ({ type: 'basic', username, password: 'password' }),
         } as ConstructorParameters<typeof OllamaClient>[1]);
         let finishOldShow!: (response: Response) => void;
         let oldShowStarted!: () => void;
@@ -194,6 +194,33 @@ describe('completion requests across prompt changes', () => {
         assert.deepStrictEqual(generated, [{
             auth: `Basic ${Buffer.from('bob:password').toString('base64')}`, raw: true, suffix: undefined,
         }]);
+    });
+
+    it('sends an API token as a Bearer header on every request, only while authentication is on', async () => {
+        const config = {
+            serverUrl: 'http://example.invalid', model: 'qwen2.5-coder:1.5b', promptMode: 'auto',
+            timeoutSeconds: 1, maxPredict: 20, useAuthentication: true,
+        };
+        const client = new OllamaClient(config as Config, {
+            get: async () => ({ type: 'token', token: 'abc123' }),
+        } as ConstructorParameters<typeof OllamaClient>[1]);
+        const sent: Array<[string, string | undefined]> = [];
+        globalThis.fetch = async (url, init) => {
+            const path = new URL(String(url)).pathname;
+            sent.push([path, (init?.headers as Record<string, string>).Authorization]);
+            return Response.json({ capabilities: ['insert'], models: [], response: 'suggestion' });
+        };
+
+        await client.complete({ prefix: 'before', suffix: 'after' }, token);
+        await client.listModels();
+        config.useAuthentication = false;
+        await client.listModels();
+        assert.deepStrictEqual(sent, [
+            ['/api/show', 'Bearer abc123'],
+            ['/api/generate', 'Bearer abc123'],
+            ['/api/tags', 'Bearer abc123'],
+            ['/api/tags', undefined],
+        ]);
     });
 
     it('settles a cancelled completion without aborting another caller’s shared show lookup', async () => {
