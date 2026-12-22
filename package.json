@@ -204,14 +204,12 @@
 		"@types/mocha": "^10.0.10",
 		"@types/node": "^22.20.1",
 		"@types/vscode": "^1.85.0",
-		"@vscode/vsce": "^3.9.2",
-		"mocha": "^11.7.6",
+		"@vscode/vsce": "^4.1.1",
+		"mocha": "^12.0.3",
 		"typescript": "^5.9.3"
 	},
 	"overrides": {
-		"mocha": {
-			"diff": "^8.0.4",
-			"serialize-javascript": "^7.0.7"
-		}
+		"glob": "^15.0.9",
+		"minimatch": "^11.0.21"
 	}
 }
