@@ -19,7 +19,7 @@ Sends the code around your cursor to an Ollama model (e.g. `qwen2.5-coder`, `cod
 - Smart mid-line completions — allows completions inside JSX tag attributes and before closing punctuation; configurable via `midLineMode`
 - JSON/JSONC string completions — completes inside string values in `.json` and `.jsonc` files, useful for translation files
 - Workspace-root `.aiignore` rules suppress inline completions for matching files before cache lookup or model requests
-- HTTP Basic auth support, with credentials stored in the OS keychain (Keychain / Credential Manager / libsecret)
+- HTTP Basic auth and API token (Bearer) support, with credentials stored in the OS keychain (Keychain / Credential Manager / libsecret)
 - Diagnostic logging to an output channel and/or file, gated by settings
 - "Pick Model", "Test Connection", "Show Log", "Set Credentials", "Clear Credentials" commands
 
@@ -45,7 +45,7 @@ Sends the code around your cursor to an Ollama model (e.g. `qwen2.5-coder`, `cod
 | `ollamaCodeCompletions.model` | `qwen2.5-coder:1.5b` | Model name. |
 | `ollamaCodeCompletions.promptMode` | `"auto"` | `"auto"` chooses the best format for your model; `"template"` uses the model's built-in format; `"raw"` uses your custom `fimTemplate`. |
 | `ollamaCodeCompletions.fimTemplate` | `"<\|fim_prefix\|>{prefix}<\|fim_suffix\|>{suffix}<\|fim_middle\|>"` | Raw prompt with `{prefix}` and `{suffix}` placeholders; ignored in template mode. |
-| `ollamaCodeCompletions.useAuthentication` | `false` | Send HTTP Basic auth on each request. |
+| `ollamaCodeCompletions.useAuthentication` | `false` | Send the stored credentials (HTTP Basic auth or API token) on each request. |
 | `ollamaCodeCompletions.enabled` | `true` | Master toggle for inline completions. |
 | `ollamaCodeCompletions.debounceMs` | `300` | Idle time after typing before a request is sent. |
 | `ollamaCodeCompletions.maxPrefixChars` | `4096` | Maximum prefix length sent to the model. |
@@ -60,7 +60,7 @@ Sends the code around your cursor to an Ollama model (e.g. `qwen2.5-coder`, `cod
 | `ollamaCodeCompletions.maxCompletionLines` | `6` | Hard cap on the number of lines in any completion. Completions longer than this are truncated even in `always` mode. |
 | `ollamaCodeCompletions.disabledLanguages` | `[]` | [Language identifiers](https://code.visualstudio.com/docs/languages/identifiers#_known-language-identifiers) for which completions are disabled. |
 
-Username and password are **not** in settings - they go in the OS keychain, set via the **Set Credentials** command.
+Your username and password or API token are **not** in settings - they go in the OS keychain, set via the **Set Credentials** command.
 
 ### Prompt formatting
 
@@ -90,7 +90,7 @@ Rules apply to files in that workspace folder, including its subdirectories; nes
 
 All commands are available through the command palette under the **Ollama Code Completions** category:
 
-- **Set Credentials** - prompts for username and password, stores them in `SecretStorage`.
+- **Set Credentials** - prompts for a username and password or an API token, stores them in `SecretStorage`. Saving one kind replaces the other.
 - **Clear Credentials** - removes stored credentials.
 - **Pick Model** - lists installed models from `/api/tags` and writes the choice to settings.
 - **Test Connection** - verifies the server is reachable and the configured model is installed.

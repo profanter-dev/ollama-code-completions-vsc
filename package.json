@@ -61,7 +61,7 @@
 				"ollamaCodeCompletions.useAuthentication": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Send HTTP Basic auth on each request. Credentials are managed via the 'Set Credentials' command (stored in the OS keychain).\n\n[Set credentials](command:ollamaCodeCompletions.setCredentials)   [Clear credentials](command:ollamaCodeCompletions.clearCredentials)"
+					"markdownDescription": "Send credentials on each request: a username and password (HTTP Basic auth) or an API token (`Authorization: Bearer`). They are managed via the 'Set Credentials' command (stored in the OS keychain).\n\n[Set credentials](command:ollamaCodeCompletions.setCredentials)   [Clear credentials](command:ollamaCodeCompletions.clearCredentials)"
 				},
 				"ollamaCodeCompletions.enabled": {
 					"type": "boolean",
